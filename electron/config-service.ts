@@ -12,6 +12,42 @@ export interface ConfigServiceResult<T> {
 export class ConfigService {
   private configPath: string;
 
+  /**
+   * GlazeWM v3 match types only accept `equals`, `regex` and `not_regex`.
+   * `contains` is not a valid match type, so any rule using it is
+   * rewritten to a case-insensitive regex with escaped literals.
+   */
+  private sanitizeWindowRules(config: any): any {
+    if (!config || !Array.isArray(config.window_rules)) return config;
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return {
+      ...config,
+      window_rules: config.window_rules.map((rule: any) => {
+        if (!rule || !Array.isArray(rule.match)) return rule;
+        return {
+          ...rule,
+          match: rule.match.map((matchEntry: any) => {
+            const entry: any = {};
+            for (const key of Object.keys(matchEntry)) {
+              const value = matchEntry[key];
+              if (value && typeof value === 'object') {
+                const { contains, ...rest } = value;
+                const next: any = { ...rest };
+                if (contains !== undefined) {
+                  next.regex = `(?i)${escapeRegex(String(contains))}`;
+                }
+                entry[key] = next;
+              } else {
+                entry[key] = value;
+              }
+            }
+            return entry;
+          }),
+        };
+      }),
+    };
+  }
+
   constructor() {
     this.configPath = this.resolveConfigPath();
   }
@@ -83,7 +119,7 @@ export class ConfigService {
         YAML.parse(newContent);
         contentToWrite = newContent;
       } else {
-        contentToWrite = YAML.stringify(newContent, {
+        contentToWrite = YAML.stringify(this.sanitizeWindowRules(newContent), {
           indent: 2,
         });
       }

@@ -94,13 +94,22 @@ export const WindowRulesView: React.FC<WindowRulesViewProps> = ({ config, onChan
       command = `move --workspace ${targetWorkspace}`;
     }
 
+    // GlazeWM v3 match types only accept equals/regex/not_regex;
+    // "contains" is mapped to a case-insensitive literal regex.
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const effectiveOperator = matchOperator === 'contains' ? 'regex' : matchOperator;
+    const effectiveValue =
+      matchOperator === 'contains'
+        ? `(?i)${escapeRegex(matchValue.trim())}`
+        : matchValue.trim();
+
     const matchObj: any = {};
     if (matchType === 'process') {
-      matchObj.window_process = { [matchOperator]: matchValue.trim() };
+      matchObj.window_process = { [effectiveOperator]: effectiveValue };
     } else if (matchType === 'class') {
-      matchObj.window_class = { [matchOperator]: matchValue.trim() };
+      matchObj.window_class = { [effectiveOperator]: effectiveValue };
     } else {
-      matchObj.window_title = { [matchOperator]: matchValue.trim() };
+      matchObj.window_title = { [effectiveOperator]: effectiveValue };
     }
 
     const newRule: WindowRule = {

@@ -98,3 +98,9 @@ export interface ActiveWindowInfo {
   hasFocus?: boolean;
   state?: any;
 }
+
+export interface RunningAppInfo {
+  processName: string;
+  id: number;
+  title: string;
+}

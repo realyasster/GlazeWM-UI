@@ -1,7 +1,51 @@
 import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } from 'electron';
 import path from 'path';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import { ConfigService } from './config-service';
 import { GlazeWmService } from './glazewm-service';
+
+const execFileAsync = promisify(execFile);
+
+export interface RunningAppInfo {
+  processName: string;
+  id: number;
+  title: string;
+}
+
+async function listRunningApps(): Promise<RunningAppInfo[]> {
+  try {
+    const { stdout } = await execFileAsync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        'Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object ProcessName, Id, MainWindowTitle | ConvertTo-Json -Compress',
+      ],
+      { timeout: 10000 },
+    );
+    const parsed = JSON.parse(stdout.trim());
+    const entries = Array.isArray(parsed) ? parsed : [parsed];
+    const seen = new Set<string>();
+    return entries
+      .filter((p: any) => p && p.ProcessName)
+      .filter((p: any) => {
+        const key = String(p.ProcessName).toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((p: any) => ({
+        processName: String(p.ProcessName),
+        id: Number(p.Id),
+        title: String(p.MainWindowTitle ?? ''),
+      }));
+  } catch {
+    return [];
+  }
+}
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -137,6 +181,7 @@ app.whenReady().then(() => {
   ipcMain.handle('glaze:query-windows', () => glazeService.queryWindows());
   ipcMain.handle('glaze:query-workspaces', () => glazeService.queryWorkspaces());
   ipcMain.handle('glaze:query-monitors', () => glazeService.queryMonitors());
+  ipcMain.handle('app:list-processes', () => listRunningApps());
 
   ipcMain.on('window:minimize-to-tray', () => mainWindow?.hide());
   ipcMain.on('window:minimize', () => mainWindow?.minimize());

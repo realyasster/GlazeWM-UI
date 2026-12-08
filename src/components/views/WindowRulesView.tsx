@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { GlazeConfig, WindowRule, ActiveWindowInfo } from '../../types/config';
+import { GlazeConfig, WindowRule, ActiveWindowInfo, RunningAppInfo } from '../../types/config';
 import { api } from '../../services/api';
-import { ShieldCheck, Plus, Trash2, RefreshCw, AppWindow } from 'lucide-react';
+import { ShieldCheck, Plus, Trash2, RefreshCw, AppWindow, MonitorPlay, Ban } from 'lucide-react';
 
 interface WindowRulesViewProps {
   config: GlazeConfig;
@@ -12,6 +12,12 @@ export const WindowRulesView: React.FC<WindowRulesViewProps> = ({ config, onChan
   const [activeWindows, setActiveWindows] = useState<ActiveWindowInfo[]>([]);
   const [loadingWindows, setLoadingWindows] = useState(false);
   const [showModal, setShowModal] = useState(false);
+
+  // App Picker (Task Manager style) State
+  const [showAppPicker, setShowAppPicker] = useState(false);
+  const [runningApps, setRunningApps] = useState<RunningAppInfo[]>([]);
+  const [loadingApps, setLoadingApps] = useState(false);
+  const [appSearch, setAppSearch] = useState('');
 
   // New Rule Form State
   const [ruleAction, setRuleAction] = useState<string>('set-floating');
@@ -43,6 +49,39 @@ export const WindowRulesView: React.FC<WindowRulesViewProps> = ({ config, onChan
     setRuleAction('set-floating');
     setShowModal(true);
   };
+
+  const openAppPicker = async () => {
+    setShowAppPicker(true);
+    setLoadingApps(true);
+    try {
+      const apps = await api.listApps();
+      setRunningApps(apps);
+    } catch {
+      setRunningApps([]);
+    } finally {
+      setLoadingApps(false);
+    }
+  };
+
+  const addRuleForApp = (app: RunningAppInfo, command: string) => {
+    const existingRules = [...(config.window_rules || [])];
+    existingRules.push({
+      commands: [command],
+      match: [{ window_process: { equals: app.processName } }],
+    });
+    onChange({ window_rules: existingRules });
+    setShowAppPicker(false);
+    setAppSearch('');
+  };
+
+  const filteredApps = runningApps.filter((app) => {
+    const q = appSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      app.processName.toLowerCase().includes(q) ||
+      app.title.toLowerCase().includes(q)
+    );
+  });
 
   const handleAddRule = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +144,35 @@ export const WindowRulesView: React.FC<WindowRulesViewProps> = ({ config, onChan
           <Plus size={15} />
           <span>Yeni Kural Ekle</span>
         </button>
+      </div>
+
+      {/* Task Manager Style App Picker */}
+      <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <MonitorPlay size={15} className="text-amber-400" />
+            <span>Uygulama Seç & Ignore Et</span>
+            <span className="text-[10px] text-slate-500 font-normal">
+              (Görev Yöneticisi tarzı seçici)
+            </span>
+          </div>
+          <button
+            onClick={openAppPicker}
+            className="flex items-center gap-1.5 text-[11px] font-medium text-amber-400 hover:text-white bg-amber-500/10 hover:bg-amber-500 px-3 py-1.5 rounded-lg border border-amber-500/30 transition-all"
+          >
+            <Ban size={13} />
+            <span>Uygulama Seç</span>
+          </button>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          Çalışan tüm uygulamaları listeleyip seçtiğin uygulamaya <strong className="text-rose-300">ignore</strong> (GlazeWM yönetmesin) veya{' '}
+          <strong className="text-emerald-300">floating yasağı</strong> (set-tiling, kayan pencere olamaz) kuralı ekleyebilirsin.
+          <br />
+          <span className="text-amber-400/80">
+            Not: Ignore edilen pencere, kuralı kaldırıp kaydetsen bile ignore kalmaya devam eder;
+            yeniden yönetilmesi için o pencereyi kapatıp yeniden açman gerekir.
+          </span>
+        </p>
       </div>
 
       {/* Live Active Windows Section */}
@@ -212,6 +280,77 @@ export const WindowRulesView: React.FC<WindowRulesViewProps> = ({ config, onChan
           </div>
         )}
       </div>
+
+      {/* App Picker Modal (Task Manager style) */}
+      {showAppPicker && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-[#121622] border border-[#273046] rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-100">Çalışan Uygulamalar</h3>
+              <button
+                onClick={() => setShowAppPicker(false)}
+                className="text-xs text-slate-400 hover:text-white bg-[#181d2a] px-2.5 py-1 rounded-lg"
+              >
+                Kapat
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={appSearch}
+              onChange={(e) => setAppSearch(e.target.value)}
+              placeholder="Uygulama ara..."
+              className="w-full bg-[#181d2a] border border-[#293248] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              autoFocus
+            />
+
+            <div className="max-h-72 overflow-y-auto custom-scroll space-y-1.5">
+              {loadingApps ? (
+                <div className="text-xs text-slate-500 py-8 text-center">
+                  Uygulamalar listeleniyor...
+                </div>
+              ) : filteredApps.length === 0 ? (
+                <div className="text-xs text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-xl">
+                  Uygulama bulunamadı.
+                </div>
+              ) : (
+                filteredApps.map((app) => (
+                  <div
+                    key={app.id}
+                    className="bg-[#161b27] hover:bg-[#1a2131] border border-[#22293b] p-2.5 rounded-xl flex items-center justify-between gap-3 transition-all"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium text-slate-200 font-mono">
+                        {app.processName}
+                      </div>
+                      {app.title && (
+                        <div className="text-[10px] text-slate-400 truncate" title={app.title}>
+                          {app.title}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => addRuleForApp(app, 'ignore')}
+                        className="text-[10px] font-medium text-rose-300 hover:text-white bg-rose-500/15 hover:bg-rose-500 px-2.5 py-1 rounded-lg border border-rose-500/30 transition-all whitespace-nowrap"
+                      >
+                        Ignore Ekle
+                      </button>
+                      <button
+                        onClick={() => addRuleForApp(app, 'set-tiling')}
+                        className="text-[10px] font-medium text-emerald-300 hover:text-white bg-emerald-500/15 hover:bg-emerald-500 px-2.5 py-1 rounded-lg border border-emerald-500/30 transition-all whitespace-nowrap"
+                        title="Pencerenin floating'e geçmesini engeller"
+                      >
+                        Floating Yasağı
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add Rule Modal */}
       {showModal && (

@@ -1,4 +1,4 @@
-import { GlazeConfig, ActiveWindowInfo } from '../types/config';
+import { GlazeConfig, ActiveWindowInfo, RunningAppInfo } from '../types/config';
 
 // Define the global window.api
 declare global {
@@ -15,6 +15,7 @@ declare global {
       queryWindows: () => Promise<ActiveWindowInfo[]>;
       queryWorkspaces: () => Promise<any[]>;
       queryMonitors: () => Promise<any[]>;
+      listApps: () => Promise<RunningAppInfo[]>;
       onGlazeStatus: (callback: (status: any) => void) => () => void;
       onGlazeEvent: (callback: (event: any) => void) => () => void;
       minimizeToTray: () => void;
@@ -38,6 +39,7 @@ export const api = window.api || {
   queryWindows: async () => [],
   queryWorkspaces: async () => [],
   queryMonitors: async () => [],
+  listApps: async () => [],
   onGlazeStatus: () => () => {},
   onGlazeEvent: () => () => {},
   minimizeToTray: () => {},

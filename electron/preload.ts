@@ -15,6 +15,7 @@ export const API = {
   queryWindows: () => ipcRenderer.invoke('glaze:query-windows'),
   queryWorkspaces: () => ipcRenderer.invoke('glaze:query-workspaces'),
   queryMonitors: () => ipcRenderer.invoke('glaze:query-monitors'),
+  listApps: () => ipcRenderer.invoke('app:list-processes'),
 
   // Event Listeners
   onGlazeStatus: (callback: (status: any) => void) => {

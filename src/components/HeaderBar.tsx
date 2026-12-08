@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RefreshCw, Save, Terminal, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
+import { useLanguage } from '../i18n';
 
 interface HeaderBarProps {
   status: {
@@ -23,6 +24,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onRefresh,
   onShowToast,
 }) => {
+  const { t } = useLanguage();
   const [commandInput, setCommandInput] = useState('');
   const [commandLoading, setCommandLoading] = useState(false);
   const [showCommandBox, setShowCommandBox] = useState(false);
@@ -36,11 +38,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     const res = await api.runCommand(commandInput.trim());
     setCommandLoading(false);
     if (res.success) {
-      onShowToast(`Komut çalıştırıldı: ${commandInput.trim()}`, 'success');
+      onShowToast(`${t('Komut çalıştırıldı')} ${commandInput.trim()}`, 'success');
       setCommandInput('');
       setShowCommandBox(false);
     } else {
-      onShowToast(`Komut hatası: ${res.error || 'Bilinmeyen hata'}`, 'error');
+      onShowToast(`${t('Komut hatası:')} ${res.error || t('Bilinmeyen hata')}`, 'error');
     }
   };
 
@@ -51,12 +53,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       const res = await api.runCommand('wm-reload-config');
       await onRefresh();
       if (res.success) {
-        onShowToast('GlazeWM yapılandırması başarıyla yeniden yüklendi!', 'success');
+        onShowToast(t('GlazeWM yapılandırması başarıyla yeniden yüklendi!'), 'success');
       } else {
-        onShowToast(`Yeniden yükleme hatası: ${res.error || 'Komut başarısız oldu'}`, 'error');
+        onShowToast(`${t('Yeniden yükleme hatası:')} ${res.error || t('Komut başarısız oldu')}`, 'error');
       }
     } catch (err: any) {
-      onShowToast(`Hata: ${err.message || 'Bilinmeyen hata'}`, 'error');
+      onShowToast(`${t('Hata:')} ${err.message || t('Bilinmeyen hata')}`, 'error');
     } finally {
       setIsReloading(false);
     }
@@ -75,7 +77,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const handleToggleTiling = async () => {
     const res = await api.runCommand('toggle-tiling-direction');
     if (res.success) {
-      onShowToast('Tiling yönü değiştirildi', 'success');
+      onShowToast(t('Tiling yönü değiştirildi'), 'success');
     }
   };
 
@@ -95,22 +97,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             ></span>
           </span>
           <span className="text-xs font-medium text-slate-300">
-            {status.connected ? 'GlazeWM IPC Bağlı' : 'GlazeWM Bağlı Değil'}
+            {status.connected ? t('GlazeWM IPC Bağlı') : t('GlazeWM Bağlı Değil')}
           </span>
         </div>
 
         {status.activeWorkspace && (
           <div className="flex items-center space-x-1.5 bg-[#1a2030] px-3 py-1.5 rounded-lg border border-[#2a324b] text-xs">
-            <span className="text-slate-400">Aktif Alan:</span>
+            <span className="text-slate-400">{t('Aktif Alan:')}</span>
             <span className="font-semibold text-blue-400">{status.activeWorkspace}</span>
           </div>
         )}
 
         {status.focusedWindow && (
           <div className="hidden lg:flex items-center space-x-1.5 bg-[#1a2030] px-3 py-1.5 rounded-lg border border-[#2a324b] text-xs max-w-xs truncate">
-            <span className="text-slate-400">Odak:</span>
+            <span className="text-slate-400">{t('Odak:')}</span>
             <span className="font-medium text-slate-200 truncate" title={status.focusedWindow.title}>
-              {status.focusedWindow.processName || status.focusedWindow.title || 'Pencere'}
+              {status.focusedWindow.processName || status.focusedWindow.title || t('Pencere')}
             </span>
           </div>
         )}
@@ -123,7 +125,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <Terminal size={14} className="text-blue-400 mr-1" />
             <input
               type="text"
-              placeholder="örn: focus --workspace 2"
+              placeholder={t('örn: focus --workspace 2')}
               value={commandInput}
               onChange={(e) => setCommandInput(e.target.value)}
               className="bg-transparent text-xs text-white focus:outline-none w-48 font-mono"
@@ -134,7 +136,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               disabled={commandLoading}
               className="text-xs bg-blue-600 hover:bg-blue-500 px-2 py-0.5 rounded text-white font-medium"
             >
-              Çalıştır
+              {t('Çalıştır')}
             </button>
             <button
               type="button"
@@ -148,20 +150,20 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             onClick={() => setShowCommandBox(true)}
             className="flex items-center space-x-1.5 bg-[#1a2030] hover:bg-[#232b40] text-slate-300 hover:text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-[#2a324b] transition-colors"
-            title="GlazeWM CLI komutu çalıştır"
+            title={t('GlazeWM CLI komutu çalıştır')}
           >
             <Terminal size={14} className="text-blue-400" />
-            <span>CLI Komutu</span>
+            <span>{t('CLI Komutu')}</span>
           </button>
         )}
 
         <button
           onClick={handleToggleTiling}
           className="flex items-center space-x-1.5 bg-[#1a2030] hover:bg-[#232b40] text-slate-300 hover:text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-[#2a324b] transition-colors"
-          title="Tiling yönünü değiştir (Yatay / Dikey)"
+          title={t('Tiling yönünü değiştir (Yatay / Dikey)')}
         >
           <RefreshCw size={14} className="text-amber-400" />
-          <span>Yön Değiştir</span>
+          <span>{t('Yön Değiştir')}</span>
         </button>
 
         {/* Reload Config Button */}
@@ -169,14 +171,14 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           onClick={handleReloadGlazeConfig}
           disabled={isReloading}
           className="flex items-center space-x-1.5 bg-[#1a2030] hover:bg-[#232b40] text-slate-200 hover:text-white text-xs font-medium px-3.5 py-1.5 rounded-lg border border-[#2a324b] hover:border-emerald-500/50 transition-all shadow-sm active:scale-95"
-          title="GlazeWM config dosyasını anında yeniden yükler (wm-reload-config)"
+          title={t('GlazeWM config dosyasını anında yeniden yükler (wm-reload-config)')}
         >
           {isReloading ? (
             <Loader2 size={14} className="text-emerald-400 animate-spin" />
           ) : (
             <RefreshCw size={14} className="text-emerald-400" />
           )}
-          <span>{isReloading ? 'Yenileniyor...' : 'Config Yenile'}</span>
+          <span>{isReloading ? t('Yenileniyor...') : t('Config Yenile')}</span>
         </button>
 
         {/* Save and Apply Button (ALWAYS CLICKABLE) */}
@@ -188,7 +190,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/30 ring-2 ring-blue-400/50 animate-pulse'
               : 'bg-blue-600/80 hover:bg-blue-600 text-white shadow-blue-500/20'
           }`}
-          title="Tüm ayarları config.yaml dosyasına kaydeder ve GlazeWM'e uygular"
+          title={t("Tüm ayarları config.yaml dosyasına kaydeder ve GlazeWM'e uygular")}
         >
           {isSaving ? (
             <Loader2 size={14} className="animate-spin" />
@@ -197,12 +199,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           )}
           <span>
             {isSaving
-              ? 'Kaydediliyor...'
+              ? t('Kaydediliyor...')
               : hasUnsavedChanges
-              ? 'Kaydet & Uygula *'
-              : 'Kaydet & Uygula'}
+              ? t('Kaydet & Uygula *')
+              : t('Kaydet & Uygula')}
           </span>
         </button>
+
       </div>
     </div>
   );

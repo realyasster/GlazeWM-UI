@@ -30,11 +30,55 @@ export class GlazeWmService {
   private cliPath: string | null = null;
   private lastLaunchTime = 0;
   private keepAliveTimer: NodeJS.Timeout | null = null;
+  private focusPollTimer: NodeJS.Timeout | null = null;
 
   constructor(getMainWindow: () => BrowserWindow | null) {
     this.getMainWindow = getMainWindow;
     this.detectCliPath();
     this.initClient();
+    this.startFocusPolling();
+  }
+
+  /**
+   * Polls `query focused` periodically as a fallback so the focused
+   * window / active workspace indicators stay current even if
+   * focus_changed events are missed.
+   */
+  private startFocusPolling(): void {
+    if (this.focusPollTimer) return;
+    this.focusPollTimer = setInterval(async () => {
+      if (!this.client || !this.isConnected) return;
+      try {
+        const focusedRes: any = await this.client.queryFocused().catch(() => null);
+        const f = focusedRes?.focused;
+        let changed = false;
+
+        if (f) {
+          if (f.type === 'window') {
+            const next = {
+              id: f.id,
+              title: f.title,
+              processName: f.processName,
+              className: f.className,
+            };
+            if (JSON.stringify(next) !== JSON.stringify(this.lastFocusedWindow)) {
+              this.lastFocusedWindow = next;
+              changed = true;
+            }
+          } else if (f.type === 'workspace') {
+            if (f.name && f.name !== this.lastActiveWorkspace) {
+              this.lastActiveWorkspace = f.name;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          this.broadcastStatus();
+        }
+      } catch {
+        // ignore polling errors
+      }
+    }, 3000);
   }
 
   private detectCliPath() {

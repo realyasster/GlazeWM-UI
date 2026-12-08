@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GlazeConfig } from '../../types/config';
+import { useLanguage } from '../../i18n';
 import { Sparkles, Maximize2, Palette } from 'lucide-react';
 
 interface GapsAndEffectsViewProps {
@@ -8,6 +9,7 @@ interface GapsAndEffectsViewProps {
 }
 
 export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, onChange }) => {
+  const { t } = useLanguage();
   // Helper to parse integer pixels from '12px'
   const parsePx = (val?: string, defaultVal = 10) => {
     if (!val) return defaultVal;
@@ -122,18 +124,18 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
       <div>
         <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
           <Sparkles className="text-blue-400" size={20} />
-          Boşluklar ve Pencere Efektleri (Gaps & Effects)
+          {t('Boşluklar ve Pencere Efektleri (Gaps & Effects)')}
         </h2>
         <p className="text-xs text-slate-400 mt-1">
-          Döşenen pencerelerin aralarındaki boşlukları, kenarlık renklerini ve köşe stillerini anlık olarak özelleştirin.
+          {t('Döşenen pencerelerin aralarındaki boşlukları, kenarlık renklerini ve köşe stillerini anlık olarak özelleştirin.')}
         </p>
       </div>
 
       {/* Live Interactive Preview Box */}
       <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 shadow-lg">
         <div className="flex items-center justify-between mb-3 text-xs text-slate-400">
-          <span className="font-semibold text-slate-300">Canlı Masaüstü Önizlemesi</span>
-          <span>Herhangi bir pencereye tıklayarak odak durumunu değiştirin</span>
+          <span className="font-semibold text-slate-300">{t('Canlı Masaüstü Önizlemesi')}</span>
+          <span>{t('Herhangi bir pencereye tıklayarak odak durumunu değiştirin')}</span>
         </div>
 
         {/* Mock Screen */}
@@ -163,7 +165,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
                 <span className="font-medium text-slate-200">Terminal (PowerShell)</span>
                 {activeMock === 1 && (
                   <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                    Odaklı
+                    {t('Odaklı')}
                   </span>
                 )}
               </div>
@@ -188,10 +190,10 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
                   <span className="font-medium text-slate-200">Visual Studio Code</span>
                   {activeMock === 2 && (
-                    <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                      Odaklı
-                    </span>
-                  )}
+                  <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
+                    {t('Odaklı')}
+                  </span>
+                )}
                 </div>
                 <div className="text-[10px] text-slate-500">src/components/App.tsx</div>
               </div>
@@ -207,10 +209,10 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
                   <span className="font-medium text-slate-200">Tarayıcı</span>
                   {activeMock === 3 && (
-                    <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                      Odaklı
-                    </span>
-                  )}
+                  <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
+                    {t('Odaklı')}
+                  </span>
+                )}
                 </div>
                 <div className="text-[10px] text-slate-500">github.com/glzr-io/glazewm</div>
               </div>
@@ -225,13 +227,13 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
         <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <Maximize2 size={16} className="text-blue-400" />
-            Boşluk Ayarları (Gaps)
+            {t('Boşluk Ayarları (Gaps)')}
           </div>
 
           {/* Inner Gap Slider */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-300 font-medium">İç Boşluk (Pencereler Arası)</span>
+              <span className="text-slate-300 font-medium">{t('İç Boşluk (Pencereler Arası)')}</span>
               <span className="font-mono text-blue-400 font-bold">{innerGapPx}px</span>
             </div>
             <input
@@ -247,7 +249,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
           {/* Outer Gap Slider */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-300 font-medium">Dış Boşluk (Ekran Kenarları)</span>
+              <span className="text-slate-300 font-medium">{t('Dış Boşluk (Ekran Kenarları)')}</span>
               <span className="font-mono text-blue-400 font-bold">{outerTopPx}px</span>
             </div>
             <input
@@ -262,7 +264,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
 
           {/* DPI Scaling Toggle */}
           <div className="flex items-center justify-between pt-2 border-t border-[#1f2535]">
-            <span className="text-xs text-slate-300 font-medium">DPI ile Otomatik Ölçekle</span>
+            <span className="text-xs text-slate-300 font-medium">{t('DPI ile Otomatik Ölçekle')}</span>
             <input
               type="checkbox"
               checked={config.gaps?.scale_with_dpi ?? true}
@@ -290,12 +292,12 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
         <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <Palette size={16} className="text-emerald-400" />
-            Kenarlık ve Stil Efektleri
+            {t('Kenarlık ve Stil Efektleri')}
           </div>
 
           {/* Focused Window Border Color */}
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300 font-medium">Odaklı Pencere Kenarlığı</span>
+            <span className="text-slate-300 font-medium">{t('Odaklı Pencere Kenarlığı')}</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -309,7 +311,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
 
           {/* Other Windows Border Color */}
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300 font-medium">Diğer Pencereler Kenarlığı</span>
+            <span className="text-slate-300 font-medium">{t('Diğer Pencereler Kenarlığı')}</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -323,7 +325,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
 
           {/* Corner Style (Windows 11) */}
           <div className="pt-2 border-t border-[#1f2535] space-y-2">
-            <div className="text-xs text-slate-300 font-medium">Köşe Stili (Windows 11)</div>
+            <div className="text-xs text-slate-300 font-medium">{t('Köşe Stili (Windows 11)')}</div>
             <div className="grid grid-cols-3 gap-2">
               {(['square', 'rounded', 'small_rounded'] as const).map((style) => (
                 <button
@@ -336,7 +338,7 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
                       : 'bg-[#181d2a] text-slate-400 border-slate-800 hover:text-white'
                   }`}
                 >
-                  {style === 'square' ? 'Köşeli' : style === 'rounded' ? 'Yuvarlak' : 'Hafif Yuvarlak'}
+                  {style === 'square' ? t('Köşeli') : style === 'rounded' ? t('Yuvarlak') : t('Hafif Yuvarlak')}
                 </button>
               ))}
             </div>

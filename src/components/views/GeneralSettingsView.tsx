@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GlazeConfig } from '../../types/config';
+import { useLanguage } from '../../i18n';
 import { Sliders, Terminal, MousePointer2, Trash2 } from 'lucide-react';
 
 interface GeneralSettingsViewProps {
@@ -8,6 +9,7 @@ interface GeneralSettingsViewProps {
 }
 
 export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config, onChange }) => {
+  const { t } = useLanguage();
   const general = config.general || {};
 
   const [newStartupCmd, setNewStartupCmd] = useState('');
@@ -55,10 +57,10 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
       <div>
         <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
           <Sliders className="text-blue-400" size={20} />
-          Genel Tercihler ve Başlangıç Komutları
+          {t('Genel Tercihler ve Başlangıç Komutları')}
         </h2>
         <p className="text-xs text-slate-400 mt-1">
-          Pencere odak davranışları, imleç hareketleri ve GlazeWM açılış/kapanış betiklerini yönetin.
+          {t('Pencere odak davranışları, imleç hareketleri ve GlazeWM açılış/kapanış betiklerini yönetin.')}
         </p>
       </div>
 
@@ -67,16 +69,16 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
         <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <MousePointer2 size={16} className="text-blue-400" />
-            Odak ve İmleç Davranışları
+            {t('Odak ve İmleç Davranışları')}
           </div>
 
           <div className="space-y-3">
             {/* Focus Follows Cursor */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-[#161a26] border border-[#202738]">
               <div>
-                <div className="text-xs font-medium text-slate-200">Fareyi Takip Eden Odak</div>
+                <div className="text-xs font-medium text-slate-200">{t('Fareyi Takip Eden Odak')}</div>
                 <div className="text-[10px] text-slate-400">
-                  Fare imleci pencere üzerine geldiğinde otomatik olarak odaklanır.
+                  {t('Fare imleci pencere üzerine geldiğinde otomatik olarak odaklanır.')}
                 </div>
               </div>
               <input
@@ -90,9 +92,9 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
             {/* Toggle Workspace on Refocus */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-[#161a26] border border-[#202738]">
               <div>
-                <div className="text-xs font-medium text-slate-200">Tekrar Tıklamada Geri Dön</div>
+                <div className="text-xs font-medium text-slate-200">{t('Tekrar Tıklamada Geri Dön')}</div>
                 <div className="text-[10px] text-slate-400">
-                  Aktif alana tekrar tıklandığında bir önceki çalışma alanına döner.
+                  {t('Aktif alana tekrar tıklandığında bir önceki çalışma alanına döner.')}
                 </div>
               </div>
               <input
@@ -106,9 +108,9 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
             {/* Show all in taskbar */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-[#161a26] border border-[#202738]">
               <div>
-                <div className="text-xs font-medium text-slate-200">Görev Çubuğunda Tümünü Göster</div>
+                <div className="text-xs font-medium text-slate-200">{t('Görev Çubuğunda Tümünü Göster')}</div>
                 <div className="text-[10px] text-slate-400">
-                  Gizli alanlardaki pencereleri Windows görev çubuğunda gizlemez.
+                  {t('Gizli alanlardaki pencereleri Windows görev çubuğunda gizlemez.')}
                 </div>
               </div>
               <input
@@ -121,15 +123,15 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
 
             {/* Hide Method */}
             <div className="p-3 rounded-xl bg-[#161a26] border border-[#202738] space-y-1.5">
-              <div className="text-xs font-medium text-slate-200">Gizleme Yöntemi (Hide Method)</div>
+              <div className="text-xs font-medium text-slate-200">{t('Gizleme Yöntemi (Hide Method)')}</div>
               <select
                 value={general.hide_method || 'cloak'}
                 onChange={(e) => updateGeneral('hide_method', e.target.value)}
                 className="w-full bg-[#1c2232] border border-[#2b354c] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none"
               >
-                <option value="cloak">Cloak (Önerilen - Hızlı ve temiz)</option>
-                <option value="hide">Hide (Tamamen gizle)</option>
-                <option value="place_in_corner">Place in Corner (Köşeye küçült)</option>
+                <option value="cloak">{t('Cloak (Önerilen - Hızlı ve temiz)')}</option>
+                <option value="hide">{t('Hide (Tamamen gizle)')}</option>
+                <option value="place_in_corner">{t('Place in Corner (Köşeye küçült)')}</option>
               </select>
             </div>
           </div>
@@ -139,12 +141,12 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
         <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <Terminal size={16} className="text-emerald-400" />
-            Otomatik Başlatma Komutları
+            {t('Otomatik Başlatma Komutları')}
           </div>
 
           {/* Startup Commands */}
           <div className="space-y-2">
-            <div className="text-xs text-slate-300 font-medium">GlazeWM Açıldığında Çalıştırılanlar</div>
+            <div className="text-xs text-slate-300 font-medium">{t('GlazeWM Açıldığında Çalıştırılanlar')}</div>
             <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {(general.startup_commands || []).map((cmd, idx) => (
                 <div
@@ -173,14 +175,14 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
                 type="submit"
                 className="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium"
               >
-                Ekle
+                {t('Ekle')}
               </button>
             </form>
           </div>
 
           {/* Shutdown Commands */}
           <div className="space-y-2 pt-2 border-t border-[#1f2535]">
-            <div className="text-xs text-slate-300 font-medium">GlazeWM Kapanırken Çalıştırılanlar</div>
+            <div className="text-xs text-slate-300 font-medium">{t('GlazeWM Kapanırken Çalıştırılanlar')}</div>
             <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {(general.shutdown_commands || []).map((cmd, idx) => (
                 <div
@@ -209,7 +211,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({ config
                 type="submit"
                 className="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium"
               >
-                Ekle
+                {t('Ekle')}
               </button>
             </form>
           </div>

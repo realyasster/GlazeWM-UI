@@ -10,6 +10,7 @@ import { GeneralSettingsView } from './components/views/GeneralSettingsView';
 import { RawYamlView } from './components/views/RawYamlView';
 import { GlazeConfig } from './types/config';
 import { api } from './services/api';
+import { useLanguage } from './i18n';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 
 interface ToastState {
@@ -19,6 +20,7 @@ interface ToastState {
 }
 
 export const App: React.FC = () => {
+  const { t } = useLanguage();
   const [currentTab, setCurrentTab] = useState<NavTab>('gaps');
   const [config, setConfig] = useState<GlazeConfig>({});
   const [originalConfigStr, setOriginalConfigStr] = useState<string>('');
@@ -101,15 +103,15 @@ export const App: React.FC = () => {
         // Reload GlazeWM config and redraw
         const reloadRes = await api.runCommand('wm-reload-config');
         if (reloadRes.success) {
-          showToast('Yapılandırma kaydedildi ve GlazeWM\'e başarıyla uygulandı!', 'success');
+          showToast(t("Yapılandırma kaydedildi ve GlazeWM'e başarıyla uygulandı!"), 'success');
         } else {
-          showToast(`Kaydedildi fakat GlazeWM yenilenemedi: ${reloadRes.error || 'IPC hatası'}`, 'error');
+          showToast(`${t('Kaydedildi fakat GlazeWM yenilenemedi:')} ${reloadRes.error || t('IPC hatası')}`, 'error');
         }
       } else {
-        showToast(`Kaydetme hatası: ${res.error || 'Dosyaya yazılamadı'}`, 'error');
+        showToast(`${t('Kaydetme hatası:')} ${res.error || t('Dosyaya yazılamadı')}`, 'error');
       }
     } catch (err: any) {
-      showToast(`Hata: ${err.message || 'Beklenmeyen hata'}`, 'error');
+      showToast(`${t('Hata:')} ${err.message || t('Beklenmeyen hata')}`, 'error');
     }
   };
 
@@ -158,7 +160,7 @@ export const App: React.FC = () => {
         <main className="flex-1 overflow-y-auto bg-[#0c0e15] custom-scroll">
           {loading ? (
             <div className="flex items-center justify-center h-full text-xs text-slate-500">
-              Yapılandırma yükleniyor...
+              {t('Yapılandırma yükleniyor...')}
             </div>
           ) : (
             <>

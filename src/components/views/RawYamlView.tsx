@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { useLanguage } from '../../i18n';
 import YAML from 'yaml';
 import { FileCode2, History, RotateCcw, CheckCircle2, AlertCircle, Save } from 'lucide-react';
 
@@ -8,6 +9,7 @@ interface RawYamlViewProps {
 }
 
 export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
+  const { t } = useLanguage();
   const [yamlContent, setYamlContent] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [validationSuccess, setValidationSuccess] = useState(false);
@@ -40,7 +42,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
       setTimeout(() => setValidationSuccess(false), 3000);
       return true;
     } catch (err: any) {
-      setValidationError(err.message || 'Geçersiz YAML formatı!');
+      setValidationError(err.message || t('Geçersiz YAML formatı!'));
       setValidationSuccess(false);
       return false;
     }
@@ -52,14 +54,14 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
     try {
       const res = await api.saveConfig(yamlContent);
       if (res.success) {
-        setSaveSuccessMsg('Konfigürasyon kaydedildi ve GlazeWM güncellendi!');
+        setSaveSuccessMsg(t('Konfigürasyon kaydedildi ve GlazeWM güncellendi!'));
         await api.runCommand('wm-reload-config');
         onConfigSaved();
         const bList = await api.listBackups();
         setBackups(bList);
         setTimeout(() => setSaveSuccessMsg(null), 3500);
       } else {
-        setValidationError(res.error || 'Kaydetme hatası!');
+        setValidationError(res.error || t('Kaydetme hatası!'));
       }
     } finally {
       setSaving(false);
@@ -67,13 +69,13 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
   };
 
   const handleRestore = async (backupPath: string) => {
-    if (!window.confirm('Bu yedeği geri yüklemek istediğinize emin misiniz?')) return;
+    if (!window.confirm(t('Bu yedeği geri yüklemek istediğinize emin misiniz?'))) return;
     const res = await api.restoreBackup(backupPath);
     if (res.success && res.data) {
       setYamlContent(res.data);
       await api.runCommand('wm-reload-config');
       onConfigSaved();
-      setSaveSuccessMsg('Yedek başarıyla geri yüklendi!');
+      setSaveSuccessMsg(t('Yedek başarıyla geri yüklendi!'));
       setTimeout(() => setSaveSuccessMsg(null), 3000);
     }
   };
@@ -84,10 +86,10 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
         <div>
           <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
             <FileCode2 className="text-blue-400" size={20} />
-            Doğrudan YAML Editörü ve Yedekleme Geçmişi
+            {t('Doğrudan YAML Editörü ve Yedekleme Geçmişi')}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            GlazeWM config dosyasını satır satır düzenleyin, sözdizimini doğrulayın ve geçmiş yedeklere geri dönün.
+            {t('GlazeWM config dosyasını satır satır düzenleyin, sözdizimini doğrulayın ve geçmiş yedeklere geri dönün.')}
           </p>
         </div>
 
@@ -96,7 +98,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
             onClick={handleValidate}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#181d2a] hover:bg-[#22293b] text-slate-300 hover:text-white border border-[#2b354c] transition-all"
           >
-            Sözdizimi Kontrolü
+            {t('Sözdizimi Kontrolü')}
           </button>
           <button
             onClick={handleSave}
@@ -104,7 +106,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
             className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-1.5 rounded-xl shadow-sm shadow-blue-500/20 transition-all"
           >
             <Save size={14} />
-            <span>{saving ? 'Kaydediliyor...' : 'Kaydet & Uygula'}</span>
+            <span>{saving ? t('Kaydediliyor...') : t('Kaydet & Uygula')}</span>
           </button>
         </div>
       </div>
@@ -112,7 +114,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
       {validationSuccess && (
         <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl">
           <CheckCircle2 size={16} />
-          <span>YAML sözdizimi geçerli ve hatasız.</span>
+          <span>{t('YAML sözdizimi geçerli ve hatasız.')}</span>
         </div>
       )}
 
@@ -144,7 +146,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
               setYamlContent(e.target.value);
               setValidationError(null);
             }}
-            placeholder="YAML içeriği yükleniyor..."
+            placeholder={t('YAML içeriği yükleniyor...')}
             spellCheck={false}
             className="w-full h-[460px] p-4 bg-transparent text-slate-200 font-mono text-xs leading-relaxed resize-none focus:outline-none selection:bg-blue-600 selection:text-white"
           />
@@ -154,16 +156,16 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
         <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-4 space-y-3 flex flex-col h-[505px]">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
             <History size={15} className="text-blue-400" />
-            <span>Otomatik Yedekler ({backups.length})</span>
+            <span>{t('Otomatik Yedekler')} ({backups.length})</span>
           </div>
           <div className="text-[10px] text-slate-400">
-            Her kayıt işleminden önce güvenliğiniz için otomatik yedek alınır.
+            {t('Her kayıt işleminden önce güvenliğiniz için otomatik yedek alınır.')}
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
             {backups.length === 0 ? (
               <div className="text-[11px] text-slate-500 text-center py-6">
-                Henüz kayıtlı yedek yok.
+                {t('Henüz kayıtlı yedek yok.')}
               </div>
             ) : (
               backups.map((bPath, idx) => {
@@ -187,7 +189,7 @@ export const RawYamlView: React.FC<RawYamlViewProps> = ({ onConfigSaved }) => {
                       className="w-full flex items-center justify-center gap-1 text-[10px] bg-[#1e2435] hover:bg-blue-600 hover:text-white text-slate-300 py-1 rounded-lg transition-colors font-medium"
                     >
                       <RotateCcw size={11} />
-                      <span>Geri Yükle</span>
+                      <span>{t('Geri Yükle')}</span>
                     </button>
                   </div>
                 );

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GlazeConfig, Keybinding } from '../../types/config';
+import { useLanguage } from '../../i18n';
 import { Keyboard, Plus, Trash2, Search, AlertTriangle } from 'lucide-react';
 
 interface KeybindingsViewProps {
@@ -8,6 +9,7 @@ interface KeybindingsViewProps {
 }
 
 export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChange }) => {
+  const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'focus' | 'move' | 'workspace' | 'wm'>('all');
   const [showModal, setShowModal] = useState(false);
@@ -88,7 +90,7 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
           </React.Fragment>
         ))}
         {isConflicted && (
-          <span title="Bu kısayol birden fazla komuta atanmış!" className="ml-1 text-amber-400">
+          <span title={t('Bu kısayol birden fazla komuta atanmış!')} className="ml-1 text-amber-400">
             ⚠️
           </span>
         )}
@@ -102,10 +104,10 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
         <div>
           <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
             <Keyboard className="text-blue-400" size={20} />
-            Klavye Kısayolları (Keybindings)
+            {t('Klavye Kısayolları (Keybindings)')}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            GlazeWM komutlarına atanmış tuş kombinasyonlarını görüntüleyin, çakışmaları tespit edin ve yeni kısayol ekleyin.
+            {t('GlazeWM komutlarına atanmış tuş kombinasyonlarını görüntüleyin, çakışmaları tespit edin ve yeni kısayol ekleyin.')}
           </p>
         </div>
 
@@ -114,7 +116,7 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
           className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm shadow-blue-500/20 transition-all"
         >
           <Plus size={15} />
-          <span>Yeni Kısayol Ekle</span>
+          <span>{t('Yeni Kısayol Ekle')}</span>
         </button>
       </div>
 
@@ -127,7 +129,7 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Komut veya tuş ara (örn: alt+1, focus, reload)..."
+            placeholder={t('Komut veya tuş ara (örn: alt+1, focus, reload)...')}
             className="bg-transparent text-xs text-white focus:outline-none w-full"
           />
           {searchTerm && (
@@ -140,11 +142,11 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
         {/* Category Filters */}
         <div className="flex items-center gap-1.5 text-xs">
           {[
-            { id: 'all', label: 'Tümü' },
-            { id: 'focus', label: 'Odak' },
-            { id: 'move', label: 'Taşıma' },
-            { id: 'workspace', label: 'Alanlar' },
-            { id: 'wm', label: 'Sistem' },
+            { id: 'all', label: t('Tümü') },
+            { id: 'focus', label: t('Odak') },
+            { id: 'move', label: t('Taşıma') },
+            { id: 'workspace', label: t('Alanlar') },
+            { id: 'wm', label: t('Sistem') },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -164,18 +166,18 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
       {/* Keybindings Table */}
       <div className="bg-[#121520] border border-[#23293a] rounded-2xl p-5 space-y-3">
         <div className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-          <span>Tanımlı Kısayollar ({filteredBindings.length})</span>
+          <span>{t('Tanımlı Kısayollar')} ({filteredBindings.length})</span>
           {Object.values(conflictMap).some((c) => c > 1) && (
             <span className="text-[11px] text-amber-400 flex items-center gap-1 font-medium bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
               <AlertTriangle size={12} />
-              Bazı kısayollarda çakışma tespit edildi
+              {t('Bazı kısayollarda çakışma tespit edildi')}
             </span>
           )}
         </div>
 
         {filteredBindings.length === 0 ? (
           <div className="text-xs text-slate-500 py-8 text-center bg-[#0d1018] rounded-xl border border-dashed border-slate-800">
-            Arama kriterine uygun kısayol bulunamadı.
+            {t('Arama kriterine uygun kısayol bulunamadı.')}
           </div>
         ) : (
           <div className="space-y-2">
@@ -196,7 +198,7 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
                 <button
                   onClick={() => handleDeleteBinding(idx)}
                   className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
-                  title="Kısayolu Sil"
+                  title={t('Kısayolu Sil')}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -210,31 +212,31 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
       {showModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-[#121622] border border-[#273046] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-100">Yeni Klavye Kısayolu Tanımla</h3>
+            <h3 className="text-base font-bold text-slate-100">{t('Yeni Klavye Kısayolu Tanımla')}</h3>
 
             <form onSubmit={handleAddBinding} className="space-y-3">
               <div>
-                <label className="text-xs text-slate-300 block mb-1 font-medium">GlazeWM Komutu</label>
+                <label className="text-xs text-slate-300 block mb-1 font-medium">{t('GlazeWM Komutu')}</label>
                 <input
                   type="text"
                   required
                   value={newCommand}
                   onChange={(e) => setNewCommand(e.target.value)}
-                  placeholder="örn: focus --direction right veya close"
+                  placeholder={t('örn: focus --direction right veya close')}
                   className="w-full bg-[#181d2a] border border-[#293248] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
 
               <div>
                 <label className="text-xs text-slate-300 block mb-1 font-medium">
-                  Tuş Kombinasyonları (Virgülle ayırarak çoklu tuş ekleyebilirsiniz)
+                  {t('Tuş Kombinasyonları (Virgülle ayırarak çoklu tuş ekleyebilirsiniz)')}
                 </label>
                 <input
                   type="text"
                   required
                   value={newBindings}
                   onChange={(e) => setNewBindings(e.target.value)}
-                  placeholder="örn: alt+shift+d veya alt+d, alt+right"
+                  placeholder={t('örn: alt+shift+d veya alt+d, alt+right')}
                   className="w-full bg-[#181d2a] border border-[#293248] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
@@ -245,13 +247,13 @@ export const KeybindingsView: React.FC<KeybindingsViewProps> = ({ config, onChan
                   onClick={() => setShowModal(false)}
                   className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white bg-[#181d2a]"
                 >
-                  İptal
+                  {t('İptal')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-sm"
                 >
-                  Kısayolu Ekle
+                  {t('Kısayolu Ekle')}
                 </button>
               </div>
             </form>

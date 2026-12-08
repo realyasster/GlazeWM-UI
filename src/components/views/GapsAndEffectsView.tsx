@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GlazeConfig } from '../../types/config';
+import { api } from '../../services/api';
 import { useLanguage } from '../../i18n';
 import { Sparkles, Maximize2, Palette } from 'lucide-react';
 
@@ -7,6 +8,40 @@ interface GapsAndEffectsViewProps {
   config: GlazeConfig;
   onChange: (updated: Partial<GlazeConfig>) => void;
 }
+
+interface LiveWindow {
+  id: string;
+  processName: string;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hasFocus: boolean;
+  stateType: string;
+}
+
+const collectWindows = (container: any, out: LiveWindow[]): LiveWindow[] => {
+  if (!container) return out;
+  if (container.type === 'window') {
+    if (container.displayState !== 'hidden') {
+      out.push({
+        id: container.id,
+        processName: container.processName || 'window',
+        title: container.title || '',
+        x: container.x ?? 0,
+        y: container.y ?? 0,
+        width: container.width ?? 0,
+        height: container.height ?? 0,
+        hasFocus: !!container.hasFocus,
+        stateType: container.state?.type || 'tiling',
+      });
+    }
+    return out;
+  }
+  (container.children || []).forEach((child: any) => collectWindows(child, out));
+  return out;
+};
 
 export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, onChange }) => {
   const { t } = useLanguage();
@@ -28,6 +63,62 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
   const focusedCornerStyle = config.window_effects?.focused_window?.corner_style?.style || 'rounded';
 
   const [activeMock, setActiveMock] = useState<number>(1);
+
+  // Real live preview state: actual windows of the selected monitor's workspace
+  const [liveMonitors, setLiveMonitors] = useState<any[]>([]);
+  const [selectedMonitorId, setSelectedMonitorId] = useState<string | null>(null);
+
+  // Pick the requested monitor; default to the focused one
+  const previewMonitor: any =
+    liveMonitors.find((m) => m.id === selectedMonitorId) ||
+    liveMonitors.find((m) => m.hasFocus) ||
+    liveMonitors[0] ||
+    null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchLive = async () => {
+      try {
+        const monitors = await api.queryMonitors();
+        if (cancelled) return;
+        setLiveMonitors(monitors || []);
+      } catch {
+        if (!cancelled) {
+          setLiveMonitors([]);
+        }
+      }
+    };
+    fetchLive();
+    const timer = setInterval(fetchLive, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
+
+  // Live windows of the selected monitor's focused/displayed workspace.
+  // Window coords are global; normalize them to the monitor's origin.
+  const previewWorkspaces: any[] = previewMonitor?.children || [];
+  const previewWs =
+    previewWorkspaces.find((w: any) => w.hasFocus) ||
+    previewWorkspaces.find((w: any) => w.isDisplayed) ||
+    previewWorkspaces[0] ||
+    null;
+  const monX = previewMonitor?.x ?? 0;
+  const monY = previewMonitor?.y ?? 0;
+  const liveWindows = previewWs
+    ? collectWindows(previewWs, []).map((win) => ({
+        ...win,
+        x: win.x - monX,
+        y: win.y - monY,
+      }))
+    : null;
+  const monitorSize = previewMonitor
+    ? {
+        w: previewMonitor.width || previewMonitor.workingRect?.right || 1,
+        h: previewMonitor.height || previewMonitor.workingRect?.bottom || 1,
+      }
+    : null;
 
   const updateInnerGap = (px: number) => {
     onChange({
@@ -138,87 +229,157 @@ export const GapsAndEffectsView: React.FC<GapsAndEffectsViewProps> = ({ config, 
           <span>{t('Herhangi bir pencereye tıklayarak odak durumunu değiştirin')}</span>
         </div>
 
-        {/* Mock Screen */}
-        <div
-          className="bg-[#090b10] rounded-xl border border-[#1e2333] relative h-64 overflow-hidden flex flex-col transition-all"
-          style={{
-            padding: `${Math.min(outerTopPx, 30)}px ${Math.min(outerRightPx, 30)}px ${Math.min(
-              outerBottomPx,
-              30
-            )}px ${Math.min(outerLeftPx, 30)}px`,
-          }}
-        >
-          <div
-            className="flex-1 flex gap-3"
-            style={{ gap: `${Math.min(innerGapPx, 30)}px` }}
-          >
-            {/* Left Mock Window */}
+        {/* Monitor selector tabs */}
+        {liveMonitors.length > 1 && (
+          <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+            {liveMonitors.map((m: any, idx: number) => {
+              const isActive = previewMonitor && m.id === previewMonitor.id;
+              return (
+                <button
+                  key={m.id || idx}
+                  onClick={() => setSelectedMonitorId(m.id)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${
+                    isActive
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+                      : 'bg-[#181d2a] text-slate-400 border-slate-800 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full inline-block ${
+                      m.hasFocus ? 'bg-emerald-400' : 'bg-slate-600'
+                    }`}
+                  ></span>
+                  {t('Monitör')} {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Live Screen — real windows of the focused workspace */}
+        {liveWindows && monitorSize && liveWindows.length > 0 ? (
+          <div className="flex justify-center">
             <div
-              onClick={() => setActiveMock(1)}
-              className={`flex-1 bg-[#151926] transition-all cursor-pointer p-3 flex flex-col justify-between ${getBorderRadiusClass()}`}
+              className="relative bg-[#090b10] rounded-xl border border-[#1e2333] overflow-hidden transition-all"
               style={{
-                border: `2px solid ${activeMock === 1 ? focusedBorderColor : otherBorderColor}`,
-                boxShadow: activeMock === 1 ? `0 0 16px ${focusedBorderColor}33` : 'none',
+                aspectRatio: `${monitorSize.w} / ${monitorSize.h}`,
+                height: '16rem',
               }}
             >
-              <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
-                <span className="font-medium text-slate-200">Terminal (PowerShell)</span>
-                {activeMock === 1 && (
-                  <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                    {t('Odaklı')}
-                  </span>
-                )}
-              </div>
-              <div className="font-mono text-[10px] text-slate-500">
-                $ glazewm command focus --direction right
-              </div>
+              {liveWindows.map((win) => (
+                <div
+                  key={win.id}
+                  className="absolute bg-[#151926] overflow-hidden transition-all"
+                  style={{
+                    left: `${(win.x / monitorSize.w) * 100}%`,
+                    top: `${(win.y / monitorSize.h) * 100}%`,
+                    width: `${(win.width / monitorSize.w) * 100}%`,
+                    height: `${(win.height / monitorSize.h) * 100}%`,
+                    border: `2px solid ${win.hasFocus ? focusedBorderColor : otherBorderColor}`,
+                    boxShadow: win.hasFocus ? `0 0 16px ${focusedBorderColor}33` : 'none',
+                    borderRadius:
+                      focusedCornerStyle === 'square'
+                        ? 0
+                        : focusedCornerStyle === 'small_rounded'
+                        ? 6
+                        : 12,
+                    zIndex: win.hasFocus ? 10 : 1,
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 px-1.5 py-0.5">
+                    <span className="text-[10px] font-medium text-slate-200 truncate" title={win.title}>
+                      {win.processName}
+                    </span>
+                    {win.hasFocus && (
+                      <span className="text-[9px] bg-blue-500/20 text-blue-400 px-1 py-0 rounded font-mono shrink-0">
+                        {t('Odaklı')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-
-            {/* Right Stack */}
+          </div>
+        ) : (
+          /* Mock fallback — no live data available */
+          <div
+            className="bg-[#090b10] rounded-xl border border-[#1e2333] relative h-64 overflow-hidden flex flex-col transition-all"
+            style={{
+              padding: `${outerTopPx}px ${outerRightPx}px ${outerBottomPx}px ${outerLeftPx}px`,
+            }}
+          >
             <div
-              className="flex-1 flex flex-col"
-              style={{ gap: `${Math.min(innerGapPx, 30)}px` }}
+              className="flex-1 flex gap-3"
+              style={{ gap: `${innerGapPx}px` }}
             >
+              {/* Left Mock Window */}
               <div
-                onClick={() => setActiveMock(2)}
+                onClick={() => setActiveMock(1)}
                 className={`flex-1 bg-[#151926] transition-all cursor-pointer p-3 flex flex-col justify-between ${getBorderRadiusClass()}`}
                 style={{
-                  border: `2px solid ${activeMock === 2 ? focusedBorderColor : otherBorderColor}`,
-                  boxShadow: activeMock === 2 ? `0 0 16px ${focusedBorderColor}33` : 'none',
+                  border: `2px solid ${activeMock === 1 ? focusedBorderColor : otherBorderColor}`,
+                  boxShadow: activeMock === 1 ? `0 0 16px ${focusedBorderColor}33` : 'none',
                 }}
               >
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
-                  <span className="font-medium text-slate-200">Visual Studio Code</span>
-                  {activeMock === 2 && (
-                  <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                    {t('Odaklı')}
-                  </span>
-                )}
+                  <span className="font-medium text-slate-200">Terminal (PowerShell)</span>
+                  {activeMock === 1 && (
+                    <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
+                      {t('Odaklı')}
+                    </span>
+                  )}
                 </div>
-                <div className="text-[10px] text-slate-500">src/components/App.tsx</div>
+                <div className="font-mono text-[10px] text-slate-500">
+                  $ glazewm command focus --direction right
+                </div>
               </div>
 
+              {/* Right Stack */}
               <div
-                onClick={() => setActiveMock(3)}
-                className={`flex-1 bg-[#151926] transition-all cursor-pointer p-3 flex flex-col justify-between ${getBorderRadiusClass()}`}
-                style={{
-                  border: `2px solid ${activeMock === 3 ? focusedBorderColor : otherBorderColor}`,
-                  boxShadow: activeMock === 3 ? `0 0 16px ${focusedBorderColor}33` : 'none',
-                }}
+                className="flex-1 flex flex-col"
+                style={{ gap: `${innerGapPx}px` }}
               >
-                <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
-                  <span className="font-medium text-slate-200">Tarayıcı</span>
-                  {activeMock === 3 && (
-                  <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
-                    {t('Odaklı')}
-                  </span>
-                )}
+                <div
+                  onClick={() => setActiveMock(2)}
+                  className={`flex-1 bg-[#151926] transition-all cursor-pointer p-3 flex flex-col justify-between ${getBorderRadiusClass()}`}
+                  style={{
+                    border: `2px solid ${activeMock === 2 ? focusedBorderColor : otherBorderColor}`,
+                    boxShadow: activeMock === 2 ? `0 0 16px ${focusedBorderColor}33` : 'none',
+                  }}
+                >
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
+                    <span className="font-medium text-slate-200">Visual Studio Code</span>
+                    {activeMock === 2 && (
+                    <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
+                      {t('Odaklı')}
+                    </span>
+                  )}
+                  </div>
+                  <div className="text-[10px] text-slate-500">src/components/App.tsx</div>
                 </div>
-                <div className="text-[10px] text-slate-500">github.com/glzr-io/glazewm</div>
+
+                <div
+                  onClick={() => setActiveMock(3)}
+                  className={`flex-1 bg-[#151926] transition-all cursor-pointer p-3 flex flex-col justify-between ${getBorderRadiusClass()}`}
+                  style={{
+                    border: `2px solid ${activeMock === 3 ? focusedBorderColor : otherBorderColor}`,
+                    boxShadow: activeMock === 3 ? `0 0 16px ${focusedBorderColor}33` : 'none',
+                  }}
+                >
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800/80 pb-2">
+                    <span className="font-medium text-slate-200">Tarayıcı</span>
+                    {activeMock === 3 && (
+                    <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">
+                      {t('Odaklı')}
+                    </span>
+                  )}
+                  </div>
+                  <div className="text-[10px] text-slate-500">github.com/glzr-io/glazewm</div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Controls Grid */}

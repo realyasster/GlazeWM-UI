@@ -165,6 +165,11 @@ app.whenReady().then(() => {
   configService = new ConfigService();
   glazeService = new GlazeWmService(() => mainWindow);
 
+  // If GlazeWM is not running, start it; reconnect loop picks it up when ready
+  glazeService.ensureGlazeRunning();
+  // Keep GlazeWM alive while the Control Center runs
+  glazeService.startKeepAlive();
+
   createWindow();
   createTray();
 

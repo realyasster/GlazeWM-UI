@@ -1,8 +1,11 @@
 import { WmClient, WmEventType } from 'glazewm';
 import { BrowserWindow } from 'electron';
-import { exec } from 'child_process';
+import { exec, spawn, execFile } from 'child_process';
+import { promisify } from 'util';
 import path from 'path';
 import fs from 'fs';
+
+const execFileAsync = promisify(execFile);
 
 export interface GlazeStatus {
   connected: boolean;
@@ -25,6 +28,8 @@ export class GlazeWmService {
   private lastActiveWorkspace = '1';
   private getMainWindow: () => BrowserWindow | null;
   private cliPath: string | null = null;
+  private lastLaunchTime = 0;
+  private keepAliveTimer: NodeJS.Timeout | null = null;
 
   constructor(getMainWindow: () => BrowserWindow | null) {
     this.getMainWindow = getMainWindow;
@@ -149,6 +154,56 @@ export class GlazeWmService {
       activeWorkspace: this.lastActiveWorkspace,
       focusedWindow: this.lastFocusedWindow,
     };
+  }
+
+  /**
+   * Launches GlazeWM if it is not already running.
+   * Called once at Control Center startup; the WebSocket client's
+   * automatic reconnect loop picks up the connection once it starts.
+   */
+  public async ensureGlazeRunning(): Promise<{ launched: boolean; running: boolean }> {
+    try {
+      const { stdout } = await execFileAsync(
+        'tasklist',
+        ['/FI', 'IMAGENAME eq glazewm.exe', '/FO', 'CSV', '/NH'],
+        { timeout: 10000 },
+      );
+      if (stdout.toLowerCase().includes('glazewm.exe')) {
+        return { launched: false, running: true };
+      }
+    } catch {
+      // tasklist failure should not block startup
+    }
+
+    if (this.cliPath && fs.existsSync(this.cliPath)) {
+      spawn(this.cliPath, [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      this.lastLaunchTime = Date.now();
+      return { launched: true, running: true };
+    }
+
+    return { launched: false, running: false };
+  }
+
+  /**
+   * Keeps GlazeWM alive: periodically checks while disconnected and
+   * relaunches it if the process is gone. Debounced so a freshly
+   * launched process is never spawned twice.
+   */
+  public startKeepAlive(): void {
+    if (this.keepAliveTimer) return;
+    this.keepAliveTimer = setInterval(() => {
+      if (this.isConnected) return;
+      // Wait at least 30s after a relaunch before checking again
+      if (Date.now() - this.lastLaunchTime < 30000) return;
+      this.ensureGlazeRunning();
+    }, 10000);
+  }
+
+  public stopKeepAlive(): void {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
   }
 
   public async runCommand(command: string): Promise<{ success: boolean; error?: string }> {

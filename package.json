@@ -1,6 +1,6 @@
 {
   "name": "glazewm-ui",
-  "version": "1.0.0",
+  "version": "1.0.11",
   "description": "Modern UI and Control Center for GlazeWM tiling window manager",
   "main": "dist-electron/main.js",
   "author": "Yasin",
